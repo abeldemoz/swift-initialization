@@ -271,17 +271,10 @@ private func isBindingValid(
     context: some MacroExpansionContext
 ) -> Bool {
     var isValid = true
-    if binding.accessorBlock != nil {
-        let maybeName = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier.text
-        let displayName = maybeName.map { "'\($0)'" } ?? "this declaration"
-        context.diagnose(
-            on: binding.pattern,
-            message:
-                "Cannot synthesize initializer parameter for \(displayName) because accessor-backed properties are unsupported."
-        )
+
+    if binding.isComputedProperty {
         isValid = false
     }
-
     if binding.pattern.as(IdentifierPatternSyntax.self) == nil {
         context.diagnose(
             on: binding.pattern,

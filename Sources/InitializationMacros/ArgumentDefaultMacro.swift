@@ -28,6 +28,14 @@ public struct ArgumentDefaultMacro: PeerMacro {
             attributeName: node.attributeName.trimmedDescription
         )
 
+        if variableDecl.bindings.contains(where: \.isComputedProperty) {
+            emitDiagnosticIfNotInstancePropertyDeclaration(
+                variableDecl,
+                context: context,
+                attributeName: node.attributeName.trimmedDescription
+            )
+        }
+
         return []
     }
 }

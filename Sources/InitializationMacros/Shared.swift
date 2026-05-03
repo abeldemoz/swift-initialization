@@ -102,6 +102,48 @@ extension VariableDeclSyntax {
     }
 }
 
+extension PatternBindingSyntax {
+    var isComputedProperty: Bool {
+        guard let accessorBlock else {
+            return false
+        }
+
+        switch accessorBlock.accessors {
+        case .accessors(let accessors):
+            return accessors.contains { accessor in
+                switch accessor.accessorSpecifier.tokenKind {
+                case .keyword(.get), .keyword(.set):
+                    return true
+                default:
+                    return false
+                }
+            }
+        case .getter:
+            return true
+        }
+    }
+
+    var hasPropertyObservers: Bool {
+        guard let accessorBlock else {
+            return false
+        }
+
+        switch accessorBlock.accessors {
+        case .accessors(let accessors):
+            return accessors.contains { accessor in
+                switch accessor.accessorSpecifier.tokenKind {
+                case .keyword(.willSet), .keyword(.didSet):
+                    return true
+                default:
+                    return false
+                }
+            }
+        case .getter:
+            return false
+        }
+    }
+}
+
 extension AttributeListSyntax {
     fileprivate func hasAttribute(named name: String) -> Bool {
         return contains(where: { element in

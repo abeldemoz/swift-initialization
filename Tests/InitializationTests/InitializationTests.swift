@@ -316,16 +316,54 @@ final class InitializationTests: XCTestCase {
             """,
             diagnostics: [
                 DiagnosticSpec(
-                    message: "Cannot synthesize initializer parameter for 'fullName' because accessor-backed properties are unsupported.",
-                    line: 4,
-                    column: 9
-                ),
-                DiagnosticSpec(
                     message: "Property 'age' must have an explicit type annotation for @Initializable to synthesize a parameter.",
                     line: 5,
                     column: 9
                 )
             ],
+            macros: testMacros
+        )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
+    }
+
+    func test_givenObservedStoredPropertiesAndComputedProperty_whenInitializableExpands_thenIncludesObserversAndSkipsComputed() throws {
+        #if canImport(InitializationMacros)
+        assertMacroExpansion(
+            """
+            @Initializable
+            struct Settings {
+                var threshold: Int {
+                    willSet {}
+                    didSet {}
+                }
+                var retries: Int = 0 {
+                    didSet {}
+                }
+                var summary: String { "\\(threshold)-\\(retries)" }
+            }
+            """,
+            expandedSource: """
+            struct Settings {
+                var threshold: Int {
+                    willSet {}
+                    didSet {}
+                }
+                var retries: Int = 0 {
+                    didSet {}
+                }
+                var summary: String { "\\(threshold)-\\(retries)" }
+
+                internal init(
+                    threshold: Int,
+                    retries: Int = 0
+                ) {
+                    self.threshold = threshold
+                    self.retries = retries
+                }
+            }
+            """,
             macros: testMacros
         )
         #else
@@ -839,17 +877,17 @@ final class InitializationTests: XCTestCase {
         #endif
     }
 
-    func test_givenArgumentLabelOnEnumStoredPropertyInNonInitializableType_whenMacroExpands_thenEmitsMissingInitializableWarning() throws {
+    func test_givenArgumentLabelOnComputedPropertyInNonInitializableType_whenMacroExpands_thenEmitsWarningAndStoredInstancePropertyError() throws {
         #if canImport(InitializationMacros)
         assertMacroExpansion(
             """
-            enum Status {
+            struct Status {
                 @ArgumentLabel("raw")
                 var code: Int { 0 }
             }
             """,
             expandedSource: """
-            enum Status {
+            struct Status {
                 var code: Int { 0 }
             }
             """,
@@ -859,6 +897,82 @@ final class InitializationTests: XCTestCase {
                     line: 2,
                     column: 5,
                     severity: .warning
+                ),
+                DiagnosticSpec(
+                    message: "ArgumentLabel can only be applied to stored instance properties.",
+                    line: 2,
+                    column: 5,
+                    severity: .error
+                )
+            ],
+            macros: testMacros
+        )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
+    }
+
+    func test_givenInitializationIgnoredOnComputedPropertyInNonInitializableType_whenMacroExpands_thenEmitsWarningAndStoredInstancePropertyError() throws {
+        #if canImport(InitializationMacros)
+        assertMacroExpansion(
+            """
+            struct User {
+                @InitializationIgnored
+                var cache: String { "cached" }
+            }
+            """,
+            expandedSource: """
+            struct User {
+                var cache: String { "cached" }
+            }
+            """,
+            diagnostics: [
+                DiagnosticSpec(
+                    message: "InitializationIgnored has no effect as the enclosing type is not marked with @Initializable.",
+                    line: 2,
+                    column: 5,
+                    severity: .warning
+                ),
+                DiagnosticSpec(
+                    message: "InitializationIgnored can only be applied to stored instance properties.",
+                    line: 2,
+                    column: 5,
+                    severity: .error
+                )
+            ],
+            macros: testMacros
+        )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
+    }
+
+    func test_givenArgumentDefaultOnComputedPropertyInNonInitializableType_whenMacroExpands_thenEmitsWarningAndStoredInstancePropertyError() throws {
+        #if canImport(InitializationMacros)
+        assertMacroExpansion(
+            """
+            struct User {
+                @ArgumentDefault(1)
+                var retries: Int { 0 }
+            }
+            """,
+            expandedSource: """
+            struct User {
+                var retries: Int { 0 }
+            }
+            """,
+            diagnostics: [
+                DiagnosticSpec(
+                    message: "ArgumentDefault has no effect as the enclosing type is not marked with @Initializable.",
+                    line: 2,
+                    column: 5,
+                    severity: .warning
+                ),
+                DiagnosticSpec(
+                    message: "ArgumentDefault can only be applied to stored instance properties.",
+                    line: 2,
+                    column: 5,
+                    severity: .error
                 )
             ],
             macros: testMacros

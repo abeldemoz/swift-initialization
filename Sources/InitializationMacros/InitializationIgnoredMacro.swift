@@ -15,7 +15,7 @@ public struct InitializationIgnoredMacro: PeerMacro {
             )
             return []
         }
-        
+
         emitDiagnosticIfEnclosingTypeIsNotInitializable(
             variableDecl, 
             context: context, 
@@ -27,6 +27,14 @@ public struct InitializationIgnoredMacro: PeerMacro {
             context: context,
             attributeName: node.attributeName.trimmedDescription
         )
+
+        if variableDecl.bindings.contains(where: \.isComputedProperty) {
+            emitDiagnosticIfNotInstancePropertyDeclaration(
+                variableDecl,
+                context: context,
+                attributeName: node.attributeName.trimmedDescription
+            )
+        }
 
         return []
     }
